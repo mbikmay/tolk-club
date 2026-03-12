@@ -1,0 +1,115 @@
+* {
+    font-family: 'Inter', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.gradient-text {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.card-hover {
+    transition: all 0.3s ease;
+}
+
+.card-hover:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(102, 126, 234, 0.15);
+}
+
+.tag {
+    background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
+    border: 1px solid #667eea40;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    transition: all 0.2s ease;
+}
+
+.btn-primary:active {
+    transform: scale(0.98);
+}
+
+.modal-overlay {
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(5px);
+}
+
+.filter-btn.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.event-image {
+    background: linear-gradient(135deg, #667eea30 0%, #764ba230 100%);
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+    display: none;
+}
+
+.ticket-notch {
+    position: absolute;
+    height: 24px;
+    width: 24px;
+    background-color: #f9fafb;
+    border-radius: 50%;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+    border: 1px solid #e5e7eb;
+}
+
+.ticket-notch-l {
+    left: -12px;
+    border-right: 1px solid #e5e7eb;
+    border-left: none;
+}
+
+.ticket-notch-r {
+    right: -12px;
+    border-left: 1px solid #e5e7eb;
+    border-right: none;
+}
+
+.sticky-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    padding: 16px;
+    border-top: 1px solid #eee;
+    z-index: 50;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s ease-in-out;
+}
+
+.sticky-footer.hide {
+    transform: translateY(100%);
+}
+
+.content-spacer {
+    padding-bottom: 100px;
+}
+
+@media (min-width: 768px) {
+    .content-spacer {
+        padding-bottom: 0;
+    }
+
+    .sticky-footer {
+        display: none !important;
+    }
+}
+
+/* Стили для отключенной кнопки */
+.btn-disabled {
+    background: #e5e7eb;
+    color: #9ca3af;
+    cursor: not-allowed;
+    box-shadow: none;
+}

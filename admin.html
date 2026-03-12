@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель — ТОЛК</title>
+
+    <!-- Telegram Login Widget Script -->
+    <script async src="https://telegram.org/js/telegram-widget.js?22"></script>
+
+    <!-- TailwindCSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        [v-cloak] {
+            display: none;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .admin-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        .image-upload-zone {
+            border: 2px dashed #d1d5db;
+            transition: all 0.2s ease;
+        }
+
+        .image-upload-zone:hover,
+        .image-upload-zone.dragover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .toast {
+            animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+            }
+
+            to {
+                opacity: 0;
+            }
+        }
+
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        /* Vue transitions */
+        .fade-enter-active,
+        .fade-leave-active {
+            transition: opacity 0.2s ease;
+        }
+
+        .fade-enter-from,
+        .fade-leave-to {
+            opacity: 0;
+        }
+
+        .modal-enter-active {
+            transition: all 0.3s ease;
+        }
+
+        .modal-leave-active {
+            transition: all 0.2s ease;
+        }
+
+        .modal-enter-from {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+
+        .modal-leave-to {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+    <!-- Vue App Root -->
+    <div id="app" v-cloak>
+
+        <!-- Login Screen -->
+        <div v-if="!isLoggedIn" class="min-h-screen flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-8 w-full max-w-md shadow-xl">
+                <div class="text-center mb-8">
+                    <div
+                        class="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center mx-auto mb-4">
+                        <span class="text-white text-3xl">✦</span>
+                    </div>
+                    <h1 class="text-2xl font-bold text-gray-900">Админ-панель</h1>
+                    <p class="text-gray-500 mt-2">ТОЛК — управление контентом</p>
+                </div>
+
+                <!-- Telegram Login Button -->
+                <div class="mb-6">
+                    <p class="text-sm text-gray-600 mb-4 text-center">Войдите через Telegram для доступа к админ-панели
+                    </p>
+                    <div id="telegram-login-container" class="flex justify-center"></div>
+
+                    <!-- Temporary Test Login (только для локальной разработки) -->
+                    <div class="mt-4 pt-4 border-t border-gray-200">
+                        <p class="text-xs text-gray-400 mb-2 text-center">Локальное тестирование (file://)</p>
+                        <button @click="testLogin"
+                            class="w-full px-4 py-2 bg-gray-100 text-gray-600 rounded-xl text-sm hover:bg-gray-200 transition">
+                            🔧 Войти для тестирования
+                        </button>
+                        <p class="text-xs text-gray-400 mt-1 text-center">Telegram Widget не работает на localhost</p>
+                    </div>
+                </div>
+
+                <p v-if="loginError" class="text-red-500 text-sm mb-4 text-center">{{ loginError }}</p>
+
+                <p class="text-center text-gray-400 text-sm mt-6">
+                    <a href="index.html" class="hover:text-purple-600 transition">← Вернуться на сайт</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Admin Panel -->
+        <div v-if="isLoggedIn">
+            <!-- Header -->
+            <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+                <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center">
+                            <span class="text-white text-xl">✦</span>
+                        </div>
+                        <div>
+                            <span class="text-xl font-bold gradient-text">ТОЛК</span>
+                            <span class="text-gray-400 ml-2">/ Админ</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div v-if="currentUser" class="text-sm text-gray-600">
+                            👤 {{ currentUser.first_name }}
+                        </div>
+                        <a href="index.html" target="_blank"
+                            class="text-gray-500 hover:text-purple-600 transition flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                            </svg>
+                            Открыть сайт
+                        </a>
+                        <button @click="logout"
+                            class="text-gray-500 hover:text-red-600 transition flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                            </svg>
+                            Выйти
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="max-w-6xl mx-auto px-4 py-8">
+
+                <!-- Tabs -->
+                <div class="flex gap-2 mb-8 overflow-x-auto pb-2">
+                    <button v-for="tab in tabs" :key="tab.id" @click="currentTab = tab.id" :class="['tab-btn px-6 py-3 rounded-xl font-medium transition whitespace-nowrap',
+                                 currentTab === tab.id ? 'active' : 'bg-white text-gray-600 hover:bg-gray-50']">
+                        {{ tab.icon }} {{ tab.label }}
+                    </button>
+                </div>
+
+                <!-- Events Tab -->
+                <div v-show="currentTab === 'events'" class="tab-content">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-900">Мероприятия</h2>
+                        <button @click="openEventEditor()"
+                            class="btn-primary text-white px-6 py-3 rounded-xl font-medium flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 4v16m8-8H4" />
+                            </svg>
+                            Добавить
+                        </button>
+                    </div>
+
+                    <!-- Events List -->
+                    <div class="space-y-4">
+                        <div v-if="events.length === 0" class="text-center py-16 bg-white rounded-2xl">
+                            <p class="text-gray-400">Мероприятий пока нет</p>
+                        </div>
+
+                        <div v-for="event in events" :key="event.id"
+                            :class="['bg-white rounded-2xl p-5', event.hidden ? 'opacity-60' : '']">
+
+                            <div class="flex items-center gap-4">
+                                <!-- Event Image/Emoji -->
+                                <div
+                                    class="w-16 h-16 rounded-xl bg-gray-100 flex items-center justify-center text-3xl overflow-hidden flex-shrink-0">
+                                    <img v-if="event.image" :src="event.image" class="w-full h-full object-cover">
+                                    <span v-else>{{ event.emoji || '🎤' }}</span>
+                                </div>
+
+                                <!-- Event Info -->
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <h4 class="font-semibold text-gray-900 truncate">{{ event.title }}</h4>
+                                        <span v-if="event.hidden"
+                                            class="text-xs bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full">Скрыто</span>
+                                    </div>
+                                    <p class="text-sm text-gray-500">{{ event.date }}, {{ event.time }} • {{
+                                        event.location }}</p>
+                                    <p class="text-sm text-purple-600 font-medium">{{ event.price }}</p>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="flex gap-2 flex-shrink-0">
+                                    <button @click="copyEventLink(event.id)"
+                                        class="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition"
+                                        title="Копировать">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                        </svg>
+                                    </button>
+
+                                    <button @click="toggleEventVisibility(event.id)"
+                                        :class="['w-10 h-10 rounded-xl flex items-center justify-center transition',
+                                                 event.hidden ? 'bg-yellow-100 text-yellow-600' : 'bg-gray-100 text-gray-500 hover:bg-yellow-100 hover:text-yellow-600']">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path v-if="event.hidden" stroke-linecap="round" stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                            <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                    </button>
+
+                                    <button @click="openParticipants(event.id)"
+                                        class="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500 hover:text-green-600 hover:bg-green-50 transition relative">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        <span v-if="getParticipantsCount(event) > 0"
+                                            class="absolute -top-1 -right-1 w-5 h-5 bg-green-500 text-white text-xs rounded-full flex items-center justify-center">
+                                            {{ getParticipantsCount(event) }}
+                                        </span>
+                                    </button>
+
+                                    <button @click="openEventEditor(event.id)"
+                                        class="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500 hover:text-purple-600 hover:bg-purple-50 transition">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                        </svg>
+                                    </button>
+
+                                    <button @click="deleteEvent(event.id)"
+                                        class="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 transition">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gallery Tab -->
+                <div v-show="currentTab === 'gallery'" class="tab-content">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-900">Галерея</h2>
+                    </div>
+
+                    <div @click="$refs.galleryInput.click()"
+                        class="image-upload-zone rounded-2xl p-8 text-center cursor-pointer mb-8">
+                        <div class="w-16 h-16 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-8 h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <p class="text-gray-600 font-medium">Нажмите или перетащите фотографии</p>
+                        <p class="text-gray-400 text-sm mt-1">PNG, JPG до 5MB</p>
+                    </div>
+                    <input ref="galleryInput" type="file" class="hidden" accept="image/*" multiple
+                        @change="handleGalleryUpload">
+
+                    <div v-if="gallery.length > 0" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                        <div v-for="(img, index) in gallery" :key="index"
+                            class="relative group aspect-square rounded-xl overflow-hidden">
+                            <img :src="img" class="w-full h-full object-cover">
+                            <button @click.stop="deleteGalleryImage(img)"
+                                class="absolute top-2 right-2 w-8 h-8 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div v-else class="text-center py-16">
+                        <p class="text-gray-400">Фотографий пока нет</p>
+                    </div>
+                </div>
+
+                <!-- Content Tab -->
+                <div v-show="currentTab === 'content'" class="tab-content">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">Контент сайта</h2>
+
+                    <div class="space-y-6">
+                        <!-- Hero Section -->
+                        <div class="bg-white rounded-2xl p-6">
+                            <h3 class="font-semibold text-gray-900 mb-4">🏠 Главный экран (Текст)</h3>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Подзаголовок</label>
+                                <textarea v-model="siteContent.heroSubtitle"
+                                    class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none resize-none"
+                                    rows="2"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- About Section -->
+                        <div class="bg-white rounded-2xl p-6">
+                            <h3 class="font-semibold text-gray-900 mb-4">ℹ️ О нас</h3>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Описание</label>
+                                <textarea v-model="siteContent.aboutText"
+                                    class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none resize-none"
+                                    rows="4"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Social Links -->
+                        <div class="bg-white rounded-2xl p-6">
+                            <h3 class="font-semibold text-gray-900 mb-4">🔗 Соцсети</h3>
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Telegram</label>
+                                    <input type="text" v-model="siteContent.socialTelegram"
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">ВКонтакте</label>
+                                    <input type="text" v-model="siteContent.socialVK"
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button @click="saveContent" class="btn-primary text-white px-8 py-4 rounded-xl font-semibold">
+                            Сохранить изменения
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div v-show="currentTab === 'settings'" class="tab-content">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">Настройки</h2>
+                    <div class="bg-white rounded-2xl p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4">ℹ️ Информация</h3>
+                        <div class="space-y-2 text-sm text-gray-600">
+                            <p><strong>Telegram ID список админов:</strong></p>
+                            <p class="text-xs text-gray-500">Для добавления новых админов, отредактируйте файл
+                                config.php на сервере</p>
+                            <p class="mt-4"><strong>Текущий пользователь:</strong> {{ currentUser.first_name }} (ID: {{
+                                currentUser.id }})</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Event Editor Modal -->
+        <transition name="modal">
+            <div v-if="showEventEditor" @click.self="closeEventEditor"
+                class="fixed inset-0 z-50 modal-overlay flex items-center justify-center p-4">
+                <div class="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+                    <div class="p-8">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between mb-6">
+                            <h2 class="text-2xl font-bold text-gray-900">
+                                {{ editingEvent ? 'Редактировать мероприятие' : 'Новое мероприятие' }}
+                            </h2>
+                            <button @click="closeEventEditor"
+                                class="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Form -->
+                        <form @submit.prevent="saveEvent" class="space-y-6">
+                            <!-- Title -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Название *</label>
+                                <input type="text" v-model="eventForm.title" required
+                                    class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                    placeholder="Например: Вечер поэзии">
+                            </div>
+
+                            <!-- Date & Time -->
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Дата *</label>
+                                    <input type="text" v-model="eventForm.date" required
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                        placeholder="22 декабря">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Время *</label>
+                                    <input type="text" v-model="eventForm.time" required
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                        placeholder="19:00">
+                                </div>
+                            </div>
+
+                            <!-- Category -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Категория *</label>
+                                <select v-model="eventForm.category" required
+                                    class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none">
+                                    <option value="poetry">Поэзия</option>
+                                    <option value="networking">Нетворкинг</option>
+                                    <option value="workshop">Мастер-класс</option>
+                                </select>
+                            </div>
+
+                            <!-- Location -->
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Место *</label>
+                                    <input type="text" v-model="eventForm.location" required
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                        placeholder="Название места">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Адрес</label>
+                                    <input type="text" v-model="eventForm.address"
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                        placeholder="Улица, дом">
+                                </div>
+                            </div>
+
+                            <!-- Description -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Описание</label>
+                                <textarea v-model="eventForm.description"
+                                    class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none resize-none"
+                                    rows="4" placeholder="Подробное описание мероприятия"></textarea>
+                                <p class="text-xs text-gray-500 mt-1">Поддерживается: **жирный**, *курсив*,
+                                    __подчеркнутый__</p>
+                            </div>
+
+                            <!-- Price -->
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Цена *</label>
+                                    <input type="text" v-model="eventForm.price" required
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                        placeholder="500 ₽ или Бесплатно">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Примечание к
+                                        цене</label>
+                                    <input type="text" v-model="eventForm.priceNote"
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                        placeholder="Например: Скидка 50%">
+                                </div>
+                            </div>
+
+                            <!-- Spots -->
+                            <div class="grid md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Всего мест</label>
+                                    <input type="number" v-model.number="eventForm.spots"
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                        placeholder="30">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Осталось мест</label>
+                                    <input type="number" v-model.number="eventForm.spotsLeft"
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                        placeholder="30">
+                                </div>
+                                <div class="flex items-end">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" v-model="eventForm.hideSpots"
+                                            class="w-5 h-5 rounded border-gray-300">
+                                        <span class="text-sm text-gray-700">Скрыть счетчик мест</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Image Upload -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Обложка</label>
+                                <div @click="$refs.eventImageInput.click()"
+                                    class="image-upload-zone rounded-xl p-6 text-center cursor-pointer">
+                                    <div v-if="eventForm.image" class="relative">
+                                        <img :src="eventForm.image" class="w-full h-48 object-cover rounded-lg">
+                                        <button type="button" @click.stop="eventForm.image = null"
+                                            class="absolute top-2 right-2 w-8 h-8 bg-red-500 text-white rounded-lg flex items-center justify-center">
+                                            ✕
+                                        </button>
+                                    </div>
+                                    <div v-else>
+                                        <svg class="w-12 h-12 text-gray-400 mx-auto mb-2" fill="none"
+                                            stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        <p class="text-gray-500">Нажмите для загрузки обложки</p>
+                                    </div>
+                                </div>
+                                <input ref="eventImageInput" type="file" class="hidden" accept="image/*"
+                                    @change="handleEventImageUpload">
+                            </div>
+
+                            <!-- Emoji Selector -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Эмодзи (если нет
+                                    обложки)</label>
+                                <div class="flex gap-2 flex-wrap">
+                                    <button v-for="emoji in emojiList" :key="emoji" type="button"
+                                        @click="eventForm.emoji = emoji"
+                                        :class="['w-12 h-12 rounded-xl border-2 text-2xl transition',
+                                                 eventForm.emoji === emoji ? 'border-purple-500 bg-purple-50' : 'border-gray-200 hover:border-gray-300']">
+                                        {{ emoji }}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- VK Link -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Ссылка на ВК
+                                    мероприятие</label>
+                                <input type="text" v-model="eventForm.vkLink"
+                                    class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                    placeholder="https://vk.com/event123456">
+                            </div>
+
+                            <!-- VK Message -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Сообщение от бота
+                                    (VK/TG)</label>
+                                <textarea v-model="eventForm.vkMessage"
+                                    class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none resize-none"
+                                    rows="3"
+                                    placeholder="Текст который придет пользователю после регистрации"></textarea>
+                                <p class="text-xs text-gray-500 mt-1">Доступные теги: {name}, {event}, {date}, {price}
+                                </p>
+                            </div>
+
+                            <!-- Deep Links (read-only if editing) -->
+                            <div v-if="editingEvent" class="space-y-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Deep Link (Telegram
+                                        бот)</label>
+                                    <div class="flex gap-2">
+                                        <input type="text"
+                                            :value="`https://t.me/${TG_BOT_NAME}?start=event_${editingEvent.id}`"
+                                            readonly
+                                            class="admin-input flex-1 px-4 py-3 border border-gray-200 rounded-xl outline-none bg-gray-50">
+                                        <button type="button"
+                                            @click="copyToClipboard(`https://t.me/${TG_BOT_NAME}?start=event_${editingEvent.id}`)"
+                                            class="btn-primary text-white px-4 rounded-xl">
+                                            Копировать
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Deep Link (Telegram Mini
+                                        App)</label>
+                                    <div class="flex gap-2">
+                                        <input type="text"
+                                            :value="`https://t.me/${TG_BOT_NAME}/afisha?startapp=event_${editingEvent.id}`"
+                                            readonly
+                                            class="admin-input flex-1 px-4 py-3 border border-gray-200 rounded-xl outline-none bg-gray-50">
+                                        <button type="button"
+                                            @click="copyToClipboard(`https://t.me/${TG_BOT_NAME}/afisha?startapp=event_${editingEvent.id}`)"
+                                            class="btn-primary text-white px-4 rounded-xl">
+                                            Копировать
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="flex gap-3 pt-4 border-t">
+                                <button type="submit"
+                                    class="btn-primary text-white px-8 py-3 rounded-xl font-semibold flex-1">
+                                    {{ editingEvent ? 'Сохранить изменения' : 'Создать мероприятие' }}
+                                </button>
+                                <button type="button" @click="closeEventEditor"
+                                    class="px-6 py-3 rounded-xl font-medium text-gray-600 hover:bg-gray-100 transition">
+                                    Отмена
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+        <!-- Participants Modal -->
+        <transition name="modal">
+            <div v-if="showParticipantsModal" @click.self="closeParticipants"
+                class="fixed inset-0 z-50 modal-overlay flex items-center justify-center p-4">
+                <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+                    <div class="p-8">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-900">Участники</h2>
+                                <p v-if="currentParticipantsEvent" class="text-gray-500 mt-1">
+                                    {{ currentParticipantsEvent.title }}
+                                </p>
+                            </div>
+                            <button @click="closeParticipants"
+                                class="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Statistics Summary -->
+                        <div v-if="participantsSummary.total > 0" class="grid grid-cols-3 gap-4 mb-6">
+                            <div class="bg-green-50 border border-green-200 rounded-xl p-4">
+                                <div class="text-2xl font-bold text-green-600">{{ participantsSummary.paid }}</div>
+                                <div class="text-sm text-green-700">Оплачено</div>
+                            </div>
+                            <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+                                <div class="text-2xl font-bold text-yellow-600">{{ participantsSummary.pending }}</div>
+                                <div class="text-sm text-yellow-700">Ожидает</div>
+                            </div>
+                            <div class="bg-purple-50 border border-purple-200 rounded-xl p-4">
+                                <div class="text-2xl font-bold text-purple-600">{{ participantsSummary.total }}</div>
+                                <div class="text-sm text-purple-700">Всего</div>
+                            </div>
+                        </div>
+
+                        <!-- Add Participant Form -->
+                        <div class="bg-gray-50 rounded-2xl p-6 mb-6">
+                            <h3 class="font-semibold text-gray-900 mb-4">
+                                {{ editingParticipant ? 'Редактировать участника' : 'Добавить участника' }}
+                            </h3>
+                            <form @submit.prevent="saveParticipant" class="space-y-4">
+                                <div class="grid md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Имя *</label>
+                                        <input type="text" v-model="participantForm.name" required
+                                            class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                            placeholder="Иван Иванов">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Контакт</label>
+                                        <input type="text" v-model="participantForm.contact"
+                                            class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                            placeholder="@username или телефон">
+                                    </div>
+                                </div>
+                                <div class="grid md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Цена билета</label>
+                                        <input type="text" v-model="participantForm.ticketPrice"
+                                            class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                            placeholder="500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Статус
+                                            оплаты</label>
+                                        <select v-model="participantForm.paymentStatus"
+                                            class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none">
+                                            <option value="paid">Оплачено</option>
+                                            <option value="pending">Ожидает оплаты</option>
+                                            <option value="free">Бесплатно</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Примечание</label>
+                                    <input type="text" v-model="participantForm.note"
+                                        class="admin-input w-full px-4 py-3 border border-gray-200 rounded-xl outline-none"
+                                        placeholder="Дополнительная информация">
+                                </div>
+                                <div class="flex gap-3">
+                                    <button type="submit"
+                                        class="btn-primary text-white px-6 py-3 rounded-xl font-medium">
+                                        {{ editingParticipant ? 'Сохранить' : 'Добавить' }}
+                                    </button>
+                                    <button v-if="editingParticipant" type="button" @click="cancelEditParticipant"
+                                        class="px-6 py-3 rounded-xl font-medium text-gray-600 hover:bg-gray-200 transition">
+                                        Отмена
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Participants List -->
+                        <div class="space-y-3">
+                            <div v-if="currentParticipantsList.length === 0" class="text-center py-8 text-gray-400">
+                                Участников пока нет
+                            </div>
+
+                            <div v-for="participant in currentParticipantsList" :key="participant.id"
+                                class="flex items-center gap-3 p-4 bg-gray-50 rounded-xl">
+                                <!-- Avatar -->
+                                <div
+                                    class="w-12 h-12 rounded-full bg-gradient-to-br from-purple-400 to-indigo-500 flex items-center justify-center text-white font-medium flex-shrink-0">
+                                    {{ participant.name.charAt(0).toUpperCase() }}
+                                </div>
+
+                                <!-- Info -->
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-medium text-gray-900">{{ participant.name }}</span>
+                                        <span
+                                            :class="['text-xs px-2 py-0.5 rounded-full', getPaymentStatusClass(participant.paymentStatus || participant.payment_status)]">
+                                            {{ getPaymentStatusLabel(participant.paymentStatus ||
+                                            participant.payment_status)
+                                            }}
+                                        </span>
+                                        <span v-if="participant.ticketPrice || participant.ticket_price"
+                                            class="text-xs text-gray-500">
+                                            {{ participant.ticketPrice || participant.ticket_price }} ₽
+                                        </span>
+                                    </div>
+                                    <div class="text-sm text-gray-500">{{ participant.contact || 'Нет контакта' }}</div>
+                                    <div v-if="participant.note" class="text-xs text-gray-400 mt-0.5">{{
+                                        participant.note }}
+                                    </div>
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="flex gap-1 flex-shrink-0">
+                                    <button @click="editParticipant(participant)"
+                                        class="w-9 h-9 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:text-purple-500 transition">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                        </svg>
+                                    </button>
+                                    <button @click="deleteParticipant(participant.id)"
+                                        class="w-9 h-9 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:text-red-500 transition">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+        <!-- Toast Container -->
+        <transition-group name="fade" tag="div" class="fixed top-4 right-4 z-[70] space-y-2">
+            <div v-for="toast in toasts" :key="toast.id" :class="['toast bg-white rounded-xl shadow-lg p-4 flex items-center gap-3 border',
+                         toast.type === 'success' ? 'border-green-200' : 'border-red-200']">
+                <div :class="['w-8 h-8 rounded-full flex items-center justify-center font-bold',
+                              toast.type === 'success' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600']">
+                    {{ toast.type === 'success' ? '✓' : '✕' }}
+                </div>
+                <span class="text-gray-700 font-medium">{{ toast.message }}</span>
+            </div>
+        </transition-group>
+    </div>
+
+    <!-- Vue 3 from CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <!-- Main Admin Vue App -->
+    <script>
+        const { createApp } = Vue;
+
+        // НАСТРОЙКИ: Список разрешённых Telegram ID админов
+        const ALLOWED_ADMIN_IDS = [
+            846207345
+        ];
+
+        // Telegram Login Callback
+        window.onTelegramAuth = function (user) {
+            console.log('Telegram auth callback:', user);
+
+            // Check if user is in allowed list
+            if (ALLOWED_ADMIN_IDS.length > 0 && !ALLOWED_ADMIN_IDS.includes(user.id)) {
+                window.vueApp.loginError = 'У вас нет доступа к админ-панели';
+                return;
+            }
+
+            // Store user data
+            sessionStorage.setItem('tolkAdminUser', JSON.stringify(user));
+            sessionStorage.setItem('tolkAdminLoggedIn', 'true');
+
+            // Notify Vue app
+            window.vueApp.handleTelegramLogin(user);
+        };
+
+        const app = createApp({
+            data() {
+                return {
+                    API_URL: 'api.php',
+                    TG_BOT_NAME: 'poetolk_bot',
+
+                    // Auth
+                    isLoggedIn: false,
+                    currentUser: null,
+                    loginError: '',
+
+                    // Data
+                    events: [],
+                    gallery: [],
+                    siteContent: {
+                        heroSubtitle: '',
+                        aboutText: '',
+                        socialTelegram: '',
+                        socialVK: ''
+                    },
+
+                    // UI State
+                    currentTab: 'events',
+                    tabs: [
+                        { id: 'events', label: 'Мероприятия', icon: '📅' },
+                        { id: 'gallery', label: 'Галерея', icon: '🖼' },
+                        { id: 'content', label: 'Контент сайта', icon: '✏️' },
+                        { id: 'settings', label: 'Настройки', icon: '⚙️' }
+                    ],
+
+                    // Modals
+                    showEventEditor: false,
+                    editingEvent: null,
+                    showParticipantsModal: false,
+                    currentParticipantsEventId: null,
+                    editingParticipant: null,
+
+                    // Event Form
+                    eventForm: {
+                        title: '',
+                        date: '',
+                        time: '',
+                        category: 'poetry',
+                        location: '',
+                        address: '',
+                        description: '',
+                        price: '',
+                        priceNote: '',
+                        spots: 30,
+                        spotsLeft: 30,
+                        hideSpots: false,
+                        image: null,
+                        emoji: '🎤',
+                        vkLink: '',
+                        vkMessage: '',
+                        vkBtnText: '',
+                        vkMsg2: ''
+                    },
+
+                    // Participant Form
+                    participantForm: {
+                        name: '',
+                        contact: '',
+                        ticketPrice: '',
+                        paymentStatus: 'paid',
+                        note: ''
+                    },
+
+                    // Emoji List
+                    emojiList: ['🎤', '🎭', '📚', '🎨', '🎵', '💭', '✨', '🌟', '💫', '🎪', '🎬', '🎸'],
+
+                    // Toasts
+                    toasts: [],
+                    toastIdCounter: 0
+                };
+            },
+
+            computed: {
+                getParticipantsCount() {
+                    return (event) => event.participants ? event.participants.length : 0;
+                },
+
+                currentParticipantsEvent() {
+                    if (!this.currentParticipantsEventId) return null;
+                    return this.events.find(e => e.id === this.currentParticipantsEventId);
+                },
+
+                currentParticipantsList() {
+                    if (!this.currentParticipantsEvent || !this.currentParticipantsEvent.participants) return [];
+                    return this.currentParticipantsEvent.participants;
+                },
+
+                participantsSummary() {
+                    const participants = this.currentParticipantsList;
+                    let paid = 0, pending = 0;
+                    participants.forEach(p => {
+                        const status = p.paymentStatus || p.payment_status;
+                        if (status === 'paid') paid++;
+                        else if (status === 'pending') pending++;
+                        else paid++; // free counts as paid
+                    });
+                    return {
+                        total: participants.length,
+                        paid,
+                        pending
+                    };
+                }
+            },
+
+            methods: {
+                handleTelegramLogin(user) {
+                    this.currentUser = user;
+                    this.isLoggedIn = true;
+                    this.loginError = '';
+                    this.loadData();
+                    this.showToast(`Добро пожаловать, ${user.first_name}!`);
+                },
+
+                // Временный метод для локального тестирования
+                testLogin() {
+                    const testUser = {
+                        id: 846207345,
+                        first_name: 'Developer',
+                        username: 'test_admin'
+                    };
+
+                    sessionStorage.setItem('tolkAdminUser', JSON.stringify(testUser));
+                    sessionStorage.setItem('tolkAdminLoggedIn', 'true');
+
+                    this.handleTelegramLogin(testUser);
+                },
+
+                logout() {
+                    sessionStorage.removeItem('tolkAdminLoggedIn');
+                    sessionStorage.removeItem('tolkAdminUser');
+                    this.isLoggedIn = false;
+                    this.currentUser = null;
+                    location.reload();
+                },
+
+                async loadData() {
+                    try {
+                        const [eventsRes, galleryRes, contentRes] = await Promise.all([
+                            fetch(`${this.API_URL}?action=getEvents&showHidden=true`),
+                            fetch(`${this.API_URL}?action=getGallery`),
+                            fetch(`${this.API_URL}?action=getContent`)
+                        ]);
+
+                        this.events = await eventsRes.json();
+                        this.gallery = await galleryRes.json();
+                        this.siteContent = await contentRes.json();
+
+                        console.log('✅ Admin data loaded:', {
+                            events: this.events.length,
+                            gallery: this.gallery.length
+                        });
+                    } catch (error) {
+                        console.error('Load error:', error);
+                        this.showToast('Ошибка загрузки данных', 'error');
+                    }
+                },
+
+                openEventEditor(eventId = null) {
+                    if (eventId) {
+                        // Editing existing event
+                        const event = this.events.find(e => e.id === eventId);
+                        if (event) {
+                            this.editingEvent = event;
+                            // Populate form
+                            this.eventForm = {
+                                title: event.title || '',
+                                date: event.date || '',
+                                time: event.time || '',
+                                category: event.category || 'poetry',
+                                location: event.location || '',
+                                address: event.address || '',
+                                description: event.description || '',
+                                price: event.price || '',
+                                priceNote: event.priceNote || '',
+                                spots: event.spots || 30,
+                                spotsLeft: event.spotsLeft || 30,
+                                hideSpots: event.hideSpots || false,
+                                image: event.image || null,
+                                emoji: event.emoji || '🎤',
+                                vkLink: event.vkLink || '',
+                                vkMessage: event.vkMessage || '',
+                                vkBtnText: event.vkBtnText || '',
+                                vkMsg2: event.vkMsg2 || ''
+                            };
+                        }
+                    } else {
+                        // New event
+                        this.editingEvent = null;
+                        // Reset form
+                        this.eventForm = {
+                            title: '',
+                            date: '',
+                            time: '',
+                            category: 'poetry',
+                            location: '',
+                            address: '',
+                            description: '',
+                            price: '',
+                            priceNote: '',
+                            spots: 30,
+                            spotsLeft: 30,
+                            hideSpots: false,
+                            image: null,
+                            emoji: '🎤',
+                            vkLink: '',
+                            vkMessage: '',
+                            vkBtnText: '',
+                            vkMsg2: ''
+                        };
+                    }
+                    this.showEventEditor = true;
+                },
+
+                closeEventEditor() {
+                    this.showEventEditor = false;
+                    this.editingEvent = null;
+                    // Reset form
+                    this.eventForm = {
+                        title: '',
+                        date: '',
+                        time: '',
+                        category: 'poetry',
+                        location: '',
+                        address: '',
+                        description: '',
+                        price: '',
+                        priceNote: '',
+                        spots: 30,
+                        spotsLeft: 30,
+                        hideSpots: false,
+                        image: null,
+                        emoji: '🎤',
+                        vkLink: '',
+                        vkMessage: '',
+                        vkBtnText: '',
+                        vkMsg2: ''
+                    };
+                },
+
+                async saveEvent() {
+                    const categoryLabels = {
+                        'poetry': 'Поэзия',
+                        'networking': 'Нетворкинг',
+                        'workshop': 'Мастер-класс'
+                    };
+
+                    // Normalize VK link
+                    let vkLink = this.eventForm.vkLink.trim();
+                    if (vkLink) {
+                        while (vkLink.startsWith('/')) vkLink = vkLink.substring(1);
+                        if (!vkLink.startsWith('http')) vkLink = 'https://' + vkLink;
+                    }
+
+                    const eventData = {
+                        id: this.editingEvent ? this.editingEvent.id : null,
+                        title: this.eventForm.title,
+                        description: this.eventForm.description,
+                        date: this.eventForm.date,
+                        time: this.eventForm.time,
+                        category: this.eventForm.category,
+                        categoryLabel: categoryLabels[this.eventForm.category],
+                        location: this.eventForm.location,
+                        address: this.eventForm.address,
+                        price: this.eventForm.price,
+                        priceNote: this.eventForm.priceNote,
+                        spots: this.eventForm.spots,
+                        spotsLeft: this.eventForm.spotsLeft,
+                        emoji: this.eventForm.emoji,
+                        image: this.eventForm.image,
+                        registrationLink: '', // Empty for compatibility
+                        vkLink: vkLink,
+                        vkMessage: this.eventForm.vkMessage.trim(),
+                        vkBtnText: this.eventForm.vkBtnText || '',
+                        vkMsg2: this.eventForm.vkMsg2 || '',
+                        hideSpots: this.eventForm.hideSpots
+                    };
+
+                    try {
+                        await fetch(`${this.API_URL}?action=saveEvent`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(eventData)
+                        });
+                        await this.loadData();
+                        this.closeEventEditor();
+                        this.showToast(this.editingEvent ? 'Мероприятие обновлено' : 'Мероприятие добавлено');
+                    } catch (error) {
+                        this.showToast('Ошибка сохранения', 'error');
+                    }
+                },
+
+                handleEventImageUpload(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+
+                    if (file.size > 5 * 1024 * 1024) {
+                        this.showToast('Файл слишком большой (макс 5MB)', 'error');
+                        return;
+                    }
+
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const maxSize = 800;
+                            let width = img.width;
+                            let height = img.height;
+
+                            if (width > height && width > maxSize) {
+                                height = (height * maxSize) / width;
+                                width = maxSize;
+                            } else if (height > maxSize) {
+                                width = (width * maxSize) / height;
+                                height = maxSize;
+                            }
+
+                            canvas.width = width;
+                            canvas.height = height;
+                            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                            this.eventForm.image = canvas.toDataURL('image/jpeg', 0.7);
+                        };
+                        img.src = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                },
+
+                copyToClipboard(text) {
+                    navigator.clipboard.writeText(text);
+                    this.showToast('Ссылка скопирована');
+                },
+
+                openParticipants(eventId) {
+                    this.currentParticipantsEventId = eventId;
+                    this.editingParticipant = null;
+                    // Reset form
+                    this.participantForm = {
+                        name: '',
+                        contact: '',
+                        ticketPrice: '',
+                        paymentStatus: 'paid',
+                        note: ''
+                    };
+                    this.showParticipantsModal = true;
+                },
+
+                closeParticipants() {
+                    this.showParticipantsModal = false;
+                    this.currentParticipantsEventId = null;
+                    this.editingParticipant = null;
+                    // Reset form
+                    this.participantForm = {
+                        name: '',
+                        contact: '',
+                        ticketPrice: '',
+                        paymentStatus: 'paid',
+                        note: ''
+                    };
+                },
+
+                async saveParticipant() {
+                    if (!this.participantForm.name.trim()) {
+                        this.showToast('Введите имя участника', 'error');
+                        return;
+                    }
+
+                    const data = {
+                        id: this.editingParticipant ? this.editingParticipant.id : null,
+                        eventId: this.currentParticipantsEventId,
+                        name: this.participantForm.name.trim(),
+                        contact: this.participantForm.contact.trim(),
+                        ticketPrice: this.participantForm.ticketPrice.trim(),
+                        paymentStatus: this.participantForm.paymentStatus,
+                        note: this.participantForm.note.trim()
+                    };
+
+                    try {
+                        await fetch(`${this.API_URL}?action=saveParticipant`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(data)
+                        });
+                        await this.loadData();
+                        // Reset form
+                        this.participantForm = {
+                            name: '',
+                            contact: '',
+                            ticketPrice: '',
+                            paymentStatus: 'paid',
+                            note: ''
+                        };
+                        this.editingParticipant = null;
+                        this.showToast(data.id ? 'Участник обновлён' : 'Участник добавлен');
+                    } catch (error) {
+                        this.showToast('Ошибка сохранения', 'error');
+                    }
+                },
+
+                editParticipant(participant) {
+                    this.editingParticipant = participant;
+                    this.participantForm = {
+                        name: participant.name || '',
+                        contact: participant.contact || '',
+                        ticketPrice: participant.ticketPrice || participant.ticket_price || '',
+                        paymentStatus: participant.paymentStatus || participant.payment_status || 'paid',
+                        note: participant.note || ''
+                    };
+                },
+
+                cancelEditParticipant() {
+                    this.editingParticipant = null;
+                    this.participantForm = {
+                        name: '',
+                        contact: '',
+                        ticketPrice: '',
+                        paymentStatus: 'paid',
+                        note: ''
+                    };
+                },
+
+                async deleteParticipant(participantId) {
+                    if (!confirm('Удалить участника?')) return;
+
+                    try {
+                        await fetch(`${this.API_URL}?action=deleteParticipant`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: participantId })
+                        });
+                        await this.loadData();
+                        this.showToast('Участник удалён');
+                    } catch (error) {
+                        this.showToast('Ошибка удаления', 'error');
+                    }
+                },
+
+                getPaymentStatusLabel(status) {
+                    const labels = {
+                        'paid': 'Оплачено',
+                        'pending': 'Ожидает',
+                        'free': 'Бесплатно'
+                    };
+                    return labels[status] || labels['pending'];
+                },
+
+                getPaymentStatusClass(status) {
+                    const classes = {
+                        'paid': 'bg-green-100 text-green-700',
+                        'pending': 'bg-yellow-100 text-yellow-700',
+                        'free': 'bg-blue-100 text-blue-700'
+                    };
+                    return classes[status] || classes['pending'];
+                },
+
+                async deleteEvent(eventId) {
+                    if (!confirm('Удалить это мероприятие?')) return;
+
+                    try {
+                        await fetch(`${this.API_URL}?action=deleteEvent`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: eventId })
+                        });
+                        await this.loadData();
+                        this.showToast('Мероприятие удалено');
+                    } catch (error) {
+                        this.showToast('Ошибка удаления', 'error');
+                    }
+                },
+
+                async toggleEventVisibility(eventId) {
+                    try {
+                        await fetch(`${this.API_URL}?action=toggleEventVisibility`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: eventId })
+                        });
+                        await this.loadData();
+                        this.showToast('Видимость изменена');
+                    } catch (error) {
+                        this.showToast('Ошибка', 'error');
+                    }
+                },
+
+                copyEventLink(eventId) {
+                    const url = `${window.location.origin}/index.html?event=${eventId}`;
+                    navigator.clipboard.writeText(url);
+                    this.showToast('Ссылка скопирована');
+                },
+
+                async handleGalleryUpload(e) {
+                    const files = e.target.files;
+
+                    for (const file of files) {
+                        if (file.size > 5 * 1024 * 1024) {
+                            this.showToast('Файл слишком большой', 'error');
+                            continue;
+                        }
+
+                        const reader = new FileReader();
+                        reader.onload = async (event) => {
+                            await fetch(`${this.API_URL}?action=addGalleryImage`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ image: event.target.result })
+                            });
+                            await this.loadData();
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                    this.showToast('Фото добавлены');
+                },
+
+                async deleteGalleryImage(image) {
+                    if (!confirm('Удалить фото?')) return;
+
+                    await fetch(`${this.API_URL}?action=deleteGalleryImage`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ image })
+                    });
+                    await this.loadData();
+                    this.showToast('Удалено');
+                },
+
+                async saveContent() {
+                    try {
+                        const res = await fetch(`${this.API_URL}?action=saveContent`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(this.siteContent)
+                        });
+                        const data = await res.json();
+
+                        if (data.success) {
+                            this.showToast('Сохранено');
+                        } else {
+                            this.showToast(data.error || 'Ошибка сохранения', 'error');
+                        }
+                    } catch (error) {
+                        this.showToast('Ошибка сохранения', 'error');
+                    }
+                },
+
+                showToast(message, type = 'success') {
+                    const id = ++this.toastIdCounter;
+                    this.toasts.push({ id, message, type });
+                    setTimeout(() => {
+                        this.toasts = this.toasts.filter(t => t.id !== id);
+                    }, 3000);
+                },
+
+                initTelegramLogin() {
+                    // Create Telegram Login Widget
+                    const container = document.getElementById('telegram-login-container');
+                    if (!container) return;
+
+                    const script = document.createElement('script');
+                    script.async = true;
+                    script.src = 'https://telegram.org/js/telegram-widget.js?22';
+                    script.setAttribute('data-telegram-login', this.TG_BOT_NAME);
+                    script.setAttribute('data-size', 'large');
+                    script.setAttribute('data-radius', '10');
+                    script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+                    script.setAttribute('data-request-access', 'write');
+                    container.appendChild(script);
+                }
+            },
+
+            mounted() {
+                // Check if already logged in
+                const savedUser = sessionStorage.getItem('tolkAdminUser');
+                const isLoggedIn = sessionStorage.getItem('tolkAdminLoggedIn') === 'true';
+
+                if (isLoggedIn && savedUser) {
+                    this.currentUser = JSON.parse(savedUser);
+                    this.isLoggedIn = true;
+                    this.loadData();
+                } else {
+                    // Initialize Telegram Login Widget
+                    this.$nextTick(() => {
+                        this.initTelegramLogin();
+                    });
+                }
+
+                // Make Vue app accessible globally for Telegram callback
+                window.vueApp = this;
+
+                console.log('🚀 Admin Vue App with Telegram Auth mounted');
+            }
+        });
+
+        app.mount('#app');
+    </script>
+</body>
+
+</html>

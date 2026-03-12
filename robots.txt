@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /api.php
+Disallow: /config.php
+
+Sitemap: https://tolk-club.ru/sitemap.xml

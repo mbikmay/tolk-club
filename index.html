@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <script type="text/javascript">
+        (function (m, e, t, r, i, k, a) {
+            m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments) };
+            m[i].l = 1 * new Date();
+            for (var j = 0; j < document.scripts.length; j++) { if (document.scripts[j].src === r) { return; } }
+            k = e.createElement(t), a = e.getElementsByTagName(t)[0], k.async = 1, k.src = r, a.parentNode.insertBefore(k, a)
+        })
+            (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+        ym(105553944, "init", { clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: true });
+    </script>
+    <noscript>
+        <div><img src="https://mc.yandex.ru/watch/105553944" style="position:absolute; left:-9999px;" alt="" /></div>
+    </noscript>
+
+    <title>ТОЛК — Афиша мероприятий</title>
+    <link rel="icon" type="image/png" href="https://tolk-club.ru/logo.png">
+    <link rel="apple-touch-icon" href="https://tolk-club.ru/logo.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(102, 126, 234, 0.15);
+        }
+
+        .tag {
+            background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
+            border: 1px solid #667eea40;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .event-image {
+            background: linear-gradient(135deg, #667eea30 0%, #764ba230 100%);
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        .ticket-notch {
+            position: absolute;
+            height: 24px;
+            width: 24px;
+            background-color: #f9fafb;
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+            border: 1px solid #e5e7eb;
+        }
+
+        .ticket-notch-l {
+            left: -12px;
+            border-right: 1px solid #e5e7eb;
+            border-left: none;
+        }
+
+        .ticket-notch-r {
+            right: -12px;
+            border-left: 1px solid #e5e7eb;
+            border-right: none;
+        }
+
+        .sticky-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 16px;
+            border-top: 1px solid #eee;
+            z-index: 50;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease-in-out;
+        }
+
+        .sticky-footer.hide {
+            transform: translateY(100%);
+        }
+
+        .content-spacer {
+            padding-bottom: 100px;
+        }
+
+        @media (min-width: 768px) {
+            .content-spacer {
+                padding-bottom: 0;
+            }
+
+            .sticky-footer {
+                display: none !important;
+            }
+        }
+
+        .btn-disabled {
+            background: #e5e7eb;
+            color: #9ca3af;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+    </style>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        try { tg.setHeaderColor(tg.themeParams.bg_color || '#ffffff'); } catch (e) { }
+    </script>
+</head>
+
+<body class="bg-gray-50 min-h-screen pb-10">
+
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-40 border-b border-gray-100">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div
+                    class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center">
+                    <span class="text-white text-xl">✦</span>
+                </div>
+                <span class="text-2xl font-bold gradient-text">ТОЛК</span>
+            </div>
+            <nav class="hidden md:flex items-center gap-8">
+                <a href="#events" class="text-gray-600 hover:text-purple-600">Афиша</a>
+                <a href="#gallery" class="text-gray-600 hover:text-purple-600">Галерея</a>
+                <a href="#about" class="text-gray-600 hover:text-purple-600">О нас</a>
+            </nav>
+            <a id="telegramBtn" href="https://t.me/tolk_community" target="_blank"
+                class="btn-primary text-white px-5 py-2.5 rounded-xl font-medium text-sm">Telegram</a>
+        </div>
+    </header>
+
+    <section id="hero" class="py-12 md:py-20 px-4">
+        <div class="max-w-4xl mx-auto text-center">
+            <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900 mb-6 leading-tight">
+                Поэзия. Нетворкинг.<br><span class="gradient-text">Вдохновение.</span>
+            </h1>
+            <p class="text-xl text-gray-600 mb-8" id="heroSubtitleText">Загрузка...</p>
+            <a href="#events"
+                class="btn-primary text-white px-8 py-4 rounded-2xl font-semibold text-lg inline-block shadow-lg shadow-purple-500/30">Смотреть
+                афишу</a>
+        </div>
+    </section>
+
+    <section id="events" class="py-8 px-4">
+        <div class="max-w-6xl mx-auto">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">Афиша</h2>
+                <p id="eventsSubtitle" class="text-gray-500 mb-4">Выбери своё событие</p>
+                <div class="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                    <button onclick="filterEvents('all')"
+                        class="filter-btn active px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap"
+                        data-filter="all">Все</button>
+                    <button onclick="filterEvents('poetry')"
+                        class="filter-btn bg-gray-100 text-gray-600 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap"
+                        data-filter="poetry">Поэзия</button>
+                    <button onclick="filterEvents('networking')"
+                        class="filter-btn bg-gray-100 text-gray-600 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap"
+                        data-filter="networking">Нетворкинг</button>
+                    <button onclick="filterEvents('workshop')"
+                        class="filter-btn bg-gray-100 text-gray-600 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap"
+                        data-filter="workshop">Мастер-классы</button>
+                </div>
+            </div>
+
+            <div id="eventsGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="col-span-full text-center py-20">
+                    <div
+                        class="inline-block w-10 h-10 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mb-4">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="gallery" class="py-16 px-4 bg-white">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-bold mb-6 text-center">Галерея</h2>
+            <div id="galleryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+        </div>
+    </section>
+    <section id="about" class="py-16 px-4">
+        <div class="max-w-4xl mx-auto text-center">
+            <h2 class="text-3xl font-bold mb-4">О нас</h2>
+            <p class="text-gray-600 text-lg" id="aboutTextContent"></p>
+        </div>
+    </section>
+
+    <footer class="py-8 px-4 border-t border-gray-100 text-center text-sm text-gray-500">© 2025 ТОЛК</footer>
+
+    <div id="eventModal"
+        class="fixed inset-0 z-50 hidden overflow-hidden bg-black/60 backdrop-blur-sm transition-opacity"
+        onclick="handleOutsideClick(event)">
+        <div class="h-full w-full flex items-end md:items-center justify-center">
+            <div id="modalContainer"
+                class="bg-white w-full h-[95vh] md:h-auto md:max-h-[90vh] md:max-w-lg rounded-t-3xl md:rounded-3xl relative shadow-2xl flex flex-col transition-transform"
+                onclick="event.stopPropagation()">
+                <div id="modalContent" class="flex-1 overflow-y-auto">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="galleryModal" class="fixed inset-0 z-50 hidden bg-black/90 flex items-center justify-center p-4"
+        onclick="closeGalleryModal()">
+        <img id="galleryModalImg" class="max-w-full max-h-full rounded-lg" src="">
+    </div>
+
+
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        const API_URL = 'api.php';
+
+        // --- ВАШИ НАСТРОЙКИ ---
+        const VK_GROUP_ID_NUMBER = 229377488;
+        const TG_BOT_NAME = 'poetolk_bot';
+        // ----------------
+
+        let events = [];
+        let gallery = [];
+        let siteContent = {};
+        let currentFilter = 'all';
+        let observer = null;
+
+        // Окружение
+        const isVKApp = typeof window.vkBridge !== 'undefined' && (window.location.search.includes('vk_') || window.location.search.includes('vk_platform'));
+        const isTGApp = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData;
+
+        // Инициализация
+        if (isVKApp) {
+            const header = document.querySelector('header');
+            if (header) header.style.display = 'none';
+            document.body.style.paddingTop = '10px';
+            window.vkBridge.send('VKWebAppInit').catch(console.error);
+        }
+        if (isTGApp) {
+            const header = document.querySelector('header');
+            if (header) header.style.display = 'none';
+            window.Telegram.WebApp.MainButton.hide();
+        }
+
+        // Debug helper for TG Mini App
+        function debugLog(message, type = 'info') {
+            // Debug logging disabled
+        }
+
+        async function loadData() {
+            try {
+                const [eventsRes, galleryRes, contentRes] = await Promise.all([
+                    fetch(`${API_URL}?action=getEvents`),
+                    fetch(`${API_URL}?action=getGallery`),
+                    fetch(`${API_URL}?action=getContent`)
+                ]);
+
+                events = await eventsRes.json();
+                gallery = await galleryRes.json();
+                siteContent = await contentRes.json();
+
+                renderEvents();
+                renderGallery();
+                applyContent();
+                checkUrlForEvent();
+
+                // Handle deep link from Telegram Mini App
+                if (isTGApp && window.Telegram.WebApp.initDataUnsafe.start_param) {
+                    const startParam = window.Telegram.WebApp.initDataUnsafe.start_param;
+                    // Check if it's an event deep link (format: event_123)
+                    if (startParam.startsWith('event_')) {
+                        const eventId = parseInt(startParam.replace('event_', ''));
+                        const event = events.find(e => e.id === eventId);
+                        if (event) {
+                            // Wait a bit for DOM to be ready, then open modal
+                            setTimeout(() => openModal(eventId), 300);
+                        }
+                    }
+                }
+
+                if (isTGApp) {
+                    const user = window.Telegram.WebApp.initDataUnsafe.user;
+                    if (user && user.first_name) {
+                        const sub = document.getElementById('eventsSubtitle');
+                        if (sub) sub.textContent = `${user.first_name}, выбери своё и присоединяйся`;
+                    }
+                    const startParam = window.Telegram.WebApp.initDataUnsafe.start_param;
+                    if (startParam) setTimeout(() => openModal(parseInt(startParam)), 500);
+                }
+            } catch (error) {
+                console.error(error);
+                document.getElementById('eventsGrid').innerHTML = '<div class="col-span-full text-center py-16"><p>Ошибка загрузки</p></div>';
+            }
+        }
+
+        function formatDescription(text) {
+            if (!text) return '';
+            let formatted = text
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')
+                .replace(/__(.+?)__/g, '<u>$1</u>')
+                .replace(/\n/g, '<br>')
+                .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" target="_blank" class="text-purple-600 hover:underline">$1</a>');
+            return formatted;
+        }
+
+        function handleOutsideClick(event) {
+            if (event.target.id === 'eventModal') {
+                closeModal();
+            }
+        }
+
+        async function openModal(eventId) {
+            const event = events.find(e => e.id === eventId);
+            if (!event) return;
+
+            const hasSpots = event.hideSpots || event.spotsLeft > 0;
+
+            let userName = '';
+            let userContact = '';
+
+            if (isTGApp) {
+                const user = window.Telegram.WebApp.initDataUnsafe.user;
+                if (user) {
+                    userName = user.first_name + (user.last_name ? ' ' + user.last_name : '');
+                    userContact = user.username ? '@' + user.username : '';
+                }
+            } else if (isVKApp) {
+                try {
+                    const data = await window.vkBridge.send('VKWebAppGetUserInfo');
+                    if (data) userName = data.first_name + ' ' + data.last_name;
+                } catch (e) { }
+            }
+
+            const modal = document.getElementById('modalContent');
+            const isPaid = /\d/.test(event.price) && !event.price.toLowerCase().includes('бесплатно');
+            // Use event-specific deep link for the button
+            const registrationLink = `https://t.me/${TG_BOT_NAME}?start=event_${event.id}`;
+
+            modal.innerHTML = `
+                <div class="relative content-spacer">
+                    <div class="h-48 md:h-64 bg-gray-100 relative overflow-hidden">
+                        ${event.image
+                    ? `<img src="${event.image}" class="w-full h-full object-cover">`
+                    : `<div class="w-full h-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center"><span class="text-6xl">${event.emoji}</span></div>`
+                }
+                        <button onclick="closeModal()" class="absolute top-4 right-4 w-8 h-8 bg-black/50 hover:bg-black/70 rounded-full flex items-center justify-center text-white backdrop-blur-sm transition z-20">✕</button>
+                    </div>
+                    
+                    <div class="p-6 md:p-8">
+                        <div class="flex flex-col gap-3 mb-6">
+                            <div class="flex items-start justify-between">
+                                <span class="px-3 py-1 bg-purple-100 text-purple-700 rounded-lg text-xs font-bold uppercase tracking-wide">
+                                    ${event.categoryLabel}
+                                </span>
+                                <div class="text-right">
+                                    <div class="text-purple-600 font-bold text-lg leading-none">${event.date}</div>
+                                    <div class="text-gray-400 text-sm">${event.time}</div>
+                                </div>
+                            </div>
+                            
+                            <h2 class="text-2xl md:text-3xl font-bold text-gray-900 leading-tight">${event.title}</h2>
+                            
+                            <div class="flex items-start gap-2 text-gray-500 text-sm bg-gray-50 p-3 rounded-xl">
+                                <span class="text-xl">📍</span>
+                                <div>
+                                    <div class="font-semibold text-gray-900">${event.location}</div>
+                                    <div class="text-xs">${event.address}</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="prose prose-purple text-gray-600 mb-8 whitespace-pre-line leading-relaxed">
+                            ${formatDescription(event.description)}
+                        </div>
+
+                        <div class="flex items-center justify-between p-4 bg-purple-50 rounded-xl mb-8 border border-purple-100">
+                            <div class="text-sm text-purple-800 font-medium">Стоимость участия</div>
+                            <div class="font-bold text-purple-900 text-xl">${event.price}</div>
+                        </div>
+
+                        ${hasSpots ? `
+                            <div id="regFormBlock" class="scroll-mt-4">
+                                <h3 class="font-bold text-gray-900 mb-4 text-lg">Регистрация</h3>
+                                
+                                ${!isVKApp ? `
+                                    <form id="regForm" onsubmit="submitForm(event, ${event.id}, ${isPaid})">
+                                        <div class="space-y-4 mb-4">
+                                            <div>
+                                                <label class="block text-xs font-medium text-gray-500 mb-1 ml-1">Ваше имя</label>
+                                                <input type="text" id="regName" value="${userName}" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition" placeholder="Как к вам обращаться?">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-medium text-gray-500 mb-1 ml-1">Контакт для связи</label>
+                                                <input type="text" id="regContact" value="${userContact}" required class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition" placeholder="${isTGApp ? '@username' : 'Телефон или Telegram'}">
+                                            </div>
+                                        </div>
+                                        
+                                        <button type="submit" id="submitBtn" class="w-full btn-primary text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-purple-500/20 active:scale-95 transition-transform mb-4">
+                                            ${isPaid ? 'ПОДАТЬ ЗАЯВКУ' : 'ЗАПИСАТЬСЯ'}
+                                        </button>
+                                    </form>
+                                ` : `
+                                    <div class="text-sm text-gray-500 mb-4">
+                                        Нажмите кнопку "Записаться" ниже, чтобы оформить заявку через ВКонтакте.
+                                    </div>
+                                `}
+
+                                ${!isTGApp && !isVKApp ? `
+                                    <div class="text-center">
+                                        <div class="relative flex py-2 items-center mb-4"><div class="flex-grow border-t border-gray-200"></div><span class="flex-shrink-0 mx-4 text-gray-400 text-xs">ИЛИ</span><div class="flex-grow border-t border-gray-200"></div></div>
+                                        <a href="${registrationLink}" target="_blank" class="block w-full py-3.5 bg-blue-50 text-blue-600 rounded-xl font-bold hover:bg-blue-100 transition flex items-center justify-center gap-2">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161c-.18 1.897-.962 6.502-1.359 8.627-.168.9-.5 1.201-.82 1.23-.697.064-1.226-.461-1.901-.903-1.056-.692-1.653-1.123-2.678-1.799-1.185-.781-.417-1.21.258-1.911.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.139-5.062 3.345-.479.329-.913.489-1.302.481-.428-.008-1.252-.241-1.865-.44-.752-.244-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.831-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635.099-.002.321.023.465.141.121.1.154.234.17.331.015.098.034.322.019.496z"/></svg>
+                                            Записаться через Telegram
+                                        </a>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        ` : `
+                            <div class="text-center py-8 bg-gray-50 rounded-2xl border border-gray-100">
+                                <div class="text-3xl mb-2">🚫</div>
+                                <div class="text-gray-900 font-bold mb-1">Регистрация закрыта</div>
+                                <div class="text-sm text-gray-500">К сожалению, места закончились</div>
+                            </div>
+                        `}
+                    </div>
+                    
+                    <div id="stickyFooter" class="sticky-footer">
+                        <button onclick="${hasSpots ? 'scrollToForm()' : ''}" 
+                                class="w-full py-4 rounded-xl font-bold text-lg shadow-lg transition-transform ${hasSpots ? 'btn-primary text-white active:scale-95' : 'btn-disabled'}"
+                                ${!hasSpots ? 'disabled' : ''}>
+                            ${hasSpots ? (isPaid ? 'ПОДАТЬ ЗАЯВКУ' : 'ЗАПИСАТЬСЯ') : 'МЕСТ НЕТ'}
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('eventModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            if (hasSpots) {
+                initScrollObserver();
+            }
+        }
+
+        function initScrollObserver() {
+            const formBlock = document.getElementById('regFormBlock');
+            const stickyFooter = document.getElementById('stickyFooter');
+
+            if (formBlock && stickyFooter) {
+                if (observer) observer.disconnect();
+
+                observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            stickyFooter.classList.add('hide');
+                        } else {
+                            stickyFooter.classList.remove('hide');
+                        }
+                    });
+                }, { threshold: 0.1 });
+
+                observer.observe(formBlock);
+            }
+        }
+
+        function scrollToForm() {
+            if (isVKApp) {
+                const title = document.querySelector('#modalContent h2').innerText;
+                const event = events.find(e => e.title === title);
+                const isPaid = /\d/.test(event.price) && !event.price.toLowerCase().includes('бесплатно');
+                submitForm(new Event('submit'), event.id, isPaid);
+            } else {
+                const formBlock = document.getElementById('regFormBlock');
+                if (formBlock) {
+                    formBlock.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    setTimeout(() => document.getElementById('regName').focus(), 500);
+                }
+            }
+        }
+
+        async function submitForm(e, eventId, isPaid) {
+            if (e) e.preventDefault();
+
+            const btns = document.querySelectorAll('button[type="submit"], .sticky-footer button');
+            btns.forEach(b => {
+                b.dataset.originalText = b.textContent;
+                b.disabled = true;
+                b.textContent = "Отправка...";
+            });
+
+            let name = '', contact = '';
+
+            if (!isVKApp) {
+                name = document.getElementById('regName').value.trim();
+                contact = document.getElementById('regContact').value.trim();
+                if (!name || !contact) {
+                    alert('Пожалуйста, заполните имя и контакт');
+                    btns.forEach(b => { b.disabled = false; b.textContent = b.dataset.originalText; });
+                    return;
+                }
+            } else {
+                const params = new URLSearchParams(window.location.search);
+                const vkUserId = params.get('vk_user_id');
+                name = "Пользователь VK";
+                contact = "id" + (vkUserId || "unknown");
+            }
+
+            try {
+                let vkUserId = null;
+                if (isVKApp) {
+                    try {
+                        const allow = await window.vkBridge.send('VKWebAppAllowMessagesFromGroup', { group_id: VK_GROUP_ID_NUMBER, key: "form_reg" });
+                        if (allow.result) {
+                            const params = new URLSearchParams(window.location.search);
+                            vkUserId = params.get('vk_user_id');
+                        }
+                    } catch (err) { console.log('VK Allow denied'); }
+                }
+
+                const res = await fetch(`${API_URL}?action=saveParticipant`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        eventId: eventId,
+                        name: name,
+                        contact: contact,
+                        paymentStatus: 'pending',
+                        note: isVKApp ? 'VK Mini App' : (isTGApp ? 'TG Mini App' : 'Сайт')
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    const event = events.find(e => e.id === eventId);
+
+                    // Send notifications based on platform
+                    if (isVKApp && vkUserId) {
+                        fetch(`${API_URL}?action=sendVkNotification`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ vkUserId: parseInt(vkUserId), eventId: eventId })
+                        });
+                        showTicket(event, isPaid, { platform: 'vk' });
+                    } else if (isTGApp) {
+                        // Get Telegram user ID
+                        const tgUser = window.Telegram.WebApp.initDataUnsafe.user;
+                        debugLog('📱 TG User: ' + (tgUser ? JSON.stringify(tgUser) : 'null'));
+
+                        if (tgUser && tgUser.id) {
+                            debugLog('📤 Отправка уведомления боту для user: ' + tgUser.id);
+
+                            fetch(`${API_URL}?action=sendTgNotification`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ tgUserId: tgUser.id, eventId: eventId })
+                            })
+                                .then(res => res.json())
+                                .then(result => {
+                                    debugLog('📥 Ответ сервера: ' + JSON.stringify(result));
+
+                                    if (result.success) {
+                                        debugLog('✅ Сообщение отправлено успешно!', 'success');
+                                        showTicket(event, isPaid, { platform: 'tg', messageSent: true });
+                                    } else if (result.error === 'bot_blocked' || result.error === 'chat_not_found') {
+                                        debugLog('⚠️ Бот заблокирован или чат не найден', 'warning');
+                                        showTicket(event, isPaid, { platform: 'tg', messageSent: false, needsStart: true });
+                                    } else {
+                                        debugLog('❌ Ошибка: ' + (result.message || result.error), 'error');
+                                        showTicket(event, isPaid, { platform: 'tg', messageSent: false });
+                                    }
+                                })
+                                .catch(err => {
+                                    debugLog('❌ Сетевая ошибка: ' + err.message, 'error');
+                                    showTicket(event, isPaid, { platform: 'tg', messageSent: false });
+                                });
+                        } else {
+                            debugLog('❌ Не удалось получить ID пользователя', 'error');
+                            showTicket(event, isPaid, { platform: 'tg' });
+                        }
+                    } else {
+                        // Web platform - redirect directly to Telegram bot with event ID
+                        const botLink = `https://t.me/${TG_BOT_NAME}?start=event_${eventId}`;
+                        window.open(botLink, '_blank');
+                        closeModal();
+                    }
+                } else {
+                    alert('Ошибка сохранения. Попробуйте еще раз.');
+                    btns.forEach(b => { b.disabled = false; b.textContent = b.dataset.originalText; });
+                }
+
+            } catch (error) {
+                console.error(error);
+                alert('Ошибка сети');
+                btns.forEach(b => { b.disabled = false; b.textContent = b.dataset.originalText; });
+            }
+        }
+
+        function showTicket(event, isPaid, options = {}) {
+            const { platform = 'web', messageSent = false, needsStart = false } = options;
+
+            let messengerLink = event.registrationLink || `https://t.me/${TG_BOT_NAME}`;
+            let messengerName = "Telegram";
+            let titleText = isPaid ? "Заявка принята" : "Вы записаны!";
+            let subText = "";
+            let buttonText = "ПОЛУЧИТЬ БИЛЕТ";
+
+            if (platform === 'vk') {
+                messengerLink = `https://vk.com/im?sel=-${VK_GROUP_ID_NUMBER}`;
+                messengerName = "ВКонтакте";
+                subText = isPaid
+                    ? `Мы свяжемся с вами для подтверждения. Проверьте ${messengerName}, там информация об оплате.`
+                    : `Ждем вас на мероприятии! Подробности отправлены в ${messengerName}.`;
+            } else if (platform === 'tg') {
+                if (messageSent) {
+                    titleText = "✅ Билет отправлен!";
+                    subText = "Проверьте сообщения от бота в Telegram.";
+                    buttonText = "ОТКРЫТЬ TELEGRAM";
+                    messengerLink = 'https://t.me/' + TG_BOT_NAME;
+                } else if (needsStart) {
+                    titleText = "📝 Запись оформлена";
+                    subText = "Чтобы получить билет, нажмите кнопку ниже и напишите боту любое сообщение.";
+                    buttonText = "НАПИСАТЬ БОТУ";
+                    messengerLink = 'https://t.me/' + TG_BOT_NAME;
+                } else {
+                    subText = "Нажмите кнопку ниже, чтобы связаться через Telegram.";
+                }
+            } else {
+                subText = isPaid
+                    ? `Мы свяжемся с вами для подтверждения. Проверьте ${messengerName}, там информация об оплате.`
+                    : `Ждем вас на мероприятии! Подробности отправлены в ${messengerName}.`;
+            }
+
+            const ticketHtml = `
+                <div class="p-6 md:p-8 flex flex-col items-center justify-center min-h-[50vh] bg-gray-50 pb-24">
+                    <div class="w-full bg-white p-6 rounded-2xl shadow-xl border border-gray-100 relative overflow-hidden ticket-container">
+                        <div class="ticket-notch ticket-notch-l bg-gray-50"></div>
+                        <div class="ticket-notch ticket-notch-r bg-gray-50"></div>
+
+                        <div class="text-center mb-6">
+                            <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl">✓</div>
+                            <h2 class="text-2xl font-bold text-gray-900">${titleText}</h2>
+                            <p class="text-sm text-gray-500 mt-2 px-2">${subText}</p>
+                        </div>
+
+                        <div class="bg-gray-50 rounded-xl p-4 mb-6 text-center border border-gray-100">
+                            <div class="font-bold text-gray-900 text-lg mb-1">${event.title}</div>
+                            <div class="text-purple-600 font-medium">${event.date}, ${event.time}</div>
+                        </div>
+
+                        <a href="${messengerLink}" target="_blank" class="block w-full btn-primary text-white py-3 rounded-xl font-bold text-center">
+                            ${buttonText}
+                        </a>
+                        
+                        <button onclick="closeModal()" class="w-full mt-4 py-2 text-gray-400 text-sm hover:text-gray-600">Закрыть окно</button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('modalContent').innerHTML = ticketHtml;
+            const footer = document.querySelector('.sticky-footer');
+            if (footer) footer.style.display = 'none';
+
+            if (isVKApp && window.vkBridge) window.vkBridge.send("VKWebAppTapticImpactOccurred", { "style": "success" });
+            if (window.Telegram?.WebApp?.HapticFeedback) window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+        }
+
+        function closeModal() {
+            document.getElementById('eventModal').classList.add('hidden');
+            document.body.style.overflow = '';
+            if (observer) observer.disconnect();
+        }
+        function closeGalleryModal() { document.getElementById('galleryModal').classList.add('hidden'); }
+
+        function renderEvents() {
+            const grid = document.getElementById('eventsGrid');
+            const visibleEvents = events;
+            const filteredEvents = currentFilter === 'all' ? visibleEvents : visibleEvents.filter(e => e.category === currentFilter);
+            if (filteredEvents.length === 0) { grid.innerHTML = `<div class="col-span-full text-center py-16"><p class="text-gray-500">Пока пусто</p></div>`; return; }
+            grid.innerHTML = filteredEvents.map(event => {
+                const gradient = { 'poetry': 'from-purple-500 to-indigo-600', 'networking': 'from-blue-400 to-cyan-500' }[event.category] || 'from-gray-400 to-gray-500';
+                return `
+                <div class="bg-white rounded-2xl overflow-hidden card-hover cursor-pointer border border-gray-100 flex flex-col h-full" onclick="openModal(${event.id})">
+                    <div class="h-40 relative overflow-hidden">
+                        ${event.image ? `<img src="${event.image}" loading="lazy" class="w-full h-full object-cover">` : `<div class="w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center"><span class="text-5xl drop-shadow-lg">${event.emoji || '📅'}</span></div>`}
+                    </div>
+                    <div class="p-5 flex flex-col flex-1">
+                        <div class="flex gap-2 mb-2"><span class="tag px-2 py-1 rounded text-xs font-bold text-purple-700 uppercase">${event.categoryLabel}</span></div>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2 line-clamp-2">${event.title}</h3>
+                        <div class="mt-auto pt-4 border-t border-gray-100 flex justify-between items-center">
+                            <div class="font-bold text-purple-600">${event.price}</div>
+                            <span class="text-sm text-gray-400 flex items-center gap-1">Подробнее →</span>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        function filterEvents(cat) {
+            currentFilter = cat;
+            document.querySelectorAll('.filter-btn').forEach(b => { b.classList.remove('active', 'text-white'); b.classList.add('bg-gray-100', 'text-gray-600'); });
+            document.querySelector(`[data-filter="${cat}"]`).classList.add('active', 'text-white');
+            document.querySelector(`[data-filter="${cat}"]`).classList.remove('bg-gray-100', 'text-gray-600');
+            renderEvents();
+        }
+        function renderGallery() {
+            const grid = document.getElementById('galleryGrid');
+            if (gallery.length === 0) return;
+            grid.innerHTML = gallery.map(img => `<div class="aspect-square rounded-xl overflow-hidden cursor-pointer hover:scale-105 transition" onclick="document.getElementById('galleryModal').classList.remove('hidden');document.getElementById('galleryModalImg').src='${img}'"><img src="${img}" class="w-full h-full object-cover"></div>`).join('');
+        }
+        function applyContent() {
+            document.getElementById('heroSubtitleText').textContent = siteContent.heroSubtitle;
+            document.getElementById('aboutTextContent').textContent = siteContent.aboutText;
+
+            // Apply social links
+            if (siteContent.socialTelegram) {
+                const telegramBtn = document.getElementById('telegramBtn');
+                if (telegramBtn) telegramBtn.href = siteContent.socialTelegram;
+            }
+        }
+        function checkUrlForEvent() {
+            const id = new URLSearchParams(window.location.search).get('event');
+            if (id) setTimeout(() => openModal(parseInt(id)), 500);
+        }
+        loadData();
+    </script>
+</body>
+
+</html>

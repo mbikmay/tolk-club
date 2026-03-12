@@ -1,0 +1,14 @@
+/* TEAM */
+Name: ТОЛК
+Role: Творческое сообщество
+Location: Самара, Россия
+Contact: t.me/tolk_community
+
+/* SITE */
+Language: Russian
+Doctype: HTML5
+Framework: Tailwind CSS
+Backend: PHP + MySQL
+
+/* THANKS */
+Спасибо всем, кто приходит на наши мероприятия!
